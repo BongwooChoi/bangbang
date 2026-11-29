@@ -5,6 +5,6 @@ import { observeVisit, trackVisit } from '@/lib/visit-tracker';
 
 export function VisitEntry() {
   const pathname = usePathname();
-  useEffect(() => observeVisit(() => trackVisit('entry')), [pathname]);
+  useEffect(() => observeVisit(event => trackVisit('entry', undefined, event)), [pathname]);
   return null;
 }

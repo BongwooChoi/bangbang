@@ -3,7 +3,7 @@ import { parseVisitEvent, type VisitEvent, type VisitStage, type ExitSource } fr
 
 const storageKey = 'bangbang-visit-v1';
 const idleLimit = 30 * 60_000;
-type Visit = Pick<VisitEvent, 'visitId' | 'entryPage' | 'browser'> & { lastActive: number };
+type Visit = Pick<VisitEvent, 'visitId' | 'entryPage' | 'browser' | 'interacted'> & { lastActive: number };
 let current: Visit | undefined;
 let sent = new Set<VisitStage>();
 
@@ -16,9 +16,9 @@ function restore(): Visit | undefined {
   } catch { /* Session storage may be unavailable. */ }
 }
 
-export function trackVisit(stage: VisitStage, source?: ExitSource) {
+export function trackVisit(stage: VisitStage, source?: ExitSource, input?: Event) {
   try {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible' || navigator.webdriver) return;
     const now = Date.now();
     current ??= restore();
     if (!current || now - current.lastActive >= idleLimit || now < current.lastActive) {
@@ -28,23 +28,30 @@ export function trackVisit(stage: VisitStage, source?: ExitSource) {
         browser: browsingEnvironment(navigator.userAgent, window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true) };
       sent = new Set();
     }
+    if (!current.interacted && input?.isTrusted && inputEvents.includes(input.type)) {
+      current.interacted = true;
+      // Resend current stages with the signal, including a previously recorded entry.
+      sent.clear();
+    }
     if (sent.has(stage) && now - current.lastActive < 1000) return;
     current.lastActive = now;
     try { sessionStorage.setItem(storageKey, JSON.stringify(current)); } catch { /* In-memory fallback. */ }
     if (sent.has(stage)) return;
     sent.add(stage);
-    sendDiagnostic({ event: 'visit_stage', visitId: current.visitId, entryPage: current.entryPage, browser: current.browser, stage, source } satisfies VisitEvent);
+    sendDiagnostic({ event: 'visit_stage', visitId: current.visitId, entryPage: current.entryPage, browser: current.browser, stage, source, interacted: current.interacted } satisfies VisitEvent);
   } catch { /* Measurement never blocks browsing or navigation. */ }
 }
 
 /** Re-evaluate the currently visible stage when a tab resumes after inactivity. */
-export function observeVisit(activity: () => void) {
+const inputEvents = ['pointerdown', 'keydown', 'wheel', 'click', 'auxclick'];
+export function observeVisit(activity: (event?: Event) => void) {
   activity();
-  const events = ['visibilitychange', 'pointerdown', 'keydown'] as const;
-  for (const name of events) document.addEventListener(name, activity, { passive: true });
+  const events = ['visibilitychange', ...inputEvents];
+  // Capture the original gesture before a link navigates or a random pick clicks its hidden anchor.
+  for (const name of events) document.addEventListener(name, activity, { passive: true, capture: true });
   window.addEventListener('pageshow', activity);
   return () => {
-    for (const name of events) document.removeEventListener(name, activity);
+    for (const name of events) document.removeEventListener(name, activity, true);
     window.removeEventListener('pageshow', activity);
   };
 }

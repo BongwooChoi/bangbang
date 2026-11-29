@@ -5,7 +5,7 @@ export type ExitSource = keyof typeof exitLabels;
 export type VisitStage = 'entry' | 'ready' | 'detail' | 'exit';
 export type VisitEvent = {
   event: 'visit_stage'; visitId: string; entryPage: 'home' | 'share' | 'guide' | 'other';
-  browser: BrowsingEnvironment; stage: VisitStage; source?: ExitSource;
+  browser: BrowsingEnvironment; stage: VisitStage; source?: ExitSource; interacted?: true;
 };
 
 export function parseVisitEvent(value: unknown): VisitEvent | null {
@@ -17,6 +17,7 @@ export function parseVisitEvent(value: unknown): VisitEvent | null {
     || typeof row.browser !== 'string' || !['browser','in_app','standalone'].includes(row.browser)
     || typeof row.stage !== 'string' || !['entry','ready','detail','exit'].includes(row.stage)
     || (row.stage === 'exit' ? typeof row.source !== 'string' || !Object.hasOwn(exitLabels, row.source) : 'source' in row)
-    || Object.keys(row).some(key => !['event','visitId','entryPage','browser','stage','source'].includes(key))) return null;
+    || ('interacted' in row && row.interacted !== true)
+    || Object.keys(row).some(key => !['event','visitId','entryPage','browser','stage','source','interacted'].includes(key))) return null;
   return row as VisitEvent;
 }

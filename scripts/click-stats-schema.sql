@@ -28,3 +28,5 @@ CREATE TABLE IF NOT EXISTS funnel_visits (
   exit_source text CHECK (exit_source IN ('recommendation','draw','list','map','detail'))
 );
 CREATE INDEX IF NOT EXISTS funnel_visits_first_seen ON funnel_visits(first_seen);
+ALTER TABLE funnel_visits ADD COLUMN IF NOT EXISTS interacted boolean NOT NULL DEFAULT false;
+ALTER TABLE click_stats_meta ADD COLUMN IF NOT EXISTS interaction_started_at timestamptz NOT NULL DEFAULT now();

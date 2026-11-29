@@ -132,9 +132,9 @@ export default function Explorer({ initialData, sharedIds = noSharedIds, childre
   const drawBusy = searchBusy || (loading && !searchData);
   const candidatesReady = !drawBusy && !visibleError && filtered.length > 0;
   const detailOpen = Boolean(selected || mapRestaurant);
-  useEffect(() => observeVisit(() => {
-    if (candidatesReady) trackVisit('ready');
-    if (detailOpen) trackVisit('detail');
+  useEffect(() => observeVisit(event => {
+    if (candidatesReady) trackVisit('ready', undefined, event);
+    if (detailOpen) trackVisit('detail', undefined, event);
   }), [candidatesReady, detailOpen]);
   const recommended = useMemo(() => [...filtered].sort(compareRecommended)[0], [filtered]);
   const waitingForMatches = enriching && !searchData && filtered.length === 0;

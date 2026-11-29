@@ -33,27 +33,29 @@ export const RECORD_VISIT_SQL = `
 WITH cleanup AS (
   DELETE FROM funnel_visits WHERE first_seen < now() - interval '90 days'
 )
-INSERT INTO funnel_visits (visit_id, entry_page, browser, ready, detail_open, exit_source)
-VALUES ($1::uuid, $2, $3, $4, $5, $6)
+INSERT INTO funnel_visits (visit_id, entry_page, browser, ready, detail_open, exit_source, interacted)
+VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (visit_id) DO UPDATE SET
   ready = funnel_visits.ready OR excluded.ready,
   detail_open = funnel_visits.detail_open OR excluded.detail_open,
-  exit_source = coalesce(funnel_visits.exit_source, excluded.exit_source)`;
+  exit_source = coalesce(funnel_visits.exit_source, excluded.exit_source),
+  interacted = funnel_visits.interacted OR excluded.interacted`;
 
 export async function persistVisit(event: VisitEvent) {
   await statsDatabase().query(RECORD_VISIT_SQL, [
     event.visitId, event.entryPage, event.browser, event.stage !== 'entry',
-    event.stage === 'detail' || event.source === 'detail' || event.source === 'map', event.source ?? null,
+    event.stage === 'detail' || event.source === 'detail' || event.source === 'map', event.source ?? null, event.interacted === true,
   ]);
 }
 
 export const FUNNEL_REPORT_SQL = `
 WITH visits AS (
-  SELECT (first_seen AT TIME ZONE 'Asia/Seoul')::date AS day, entry_page, browser, ready, detail_open, exit_source
+  SELECT (first_seen AT TIME ZONE 'Asia/Seoul')::date AS day, entry_page, browser, ready, detail_open, exit_source, interacted
   FROM funnel_visits
   WHERE first_seen >= (((now() AT TIME ZONE 'Asia/Seoul')::date - ($1::int - 1))::timestamp AT TIME ZONE 'Asia/Seoul')
 )
 SELECT day::text, browser, entry_page, count(*)::int AS visits,
+  (SELECT count(*)::int FROM visits) AS period_page_sessions,
   count(*) FILTER (WHERE ready)::int AS ready,
   count(*) FILTER (WHERE detail_open)::int AS detail_views,
   count(exit_source)::int AS exits,
@@ -62,7 +64,7 @@ SELECT day::text, browser, entry_page, count(*)::int AS visits,
   count(*) FILTER (WHERE exit_source = 'list')::int AS list,
   count(*) FILTER (WHERE exit_source = 'map')::int AS map,
   count(*) FILTER (WHERE exit_source = 'detail')::int AS detail
-FROM visits GROUP BY GROUPING SETS ((), (day), (browser), (entry_page))
+FROM visits WHERE interacted GROUP BY GROUPING SETS ((), (day), (browser), (entry_page))
 ORDER BY day DESC NULLS LAST, browser, entry_page`;
 
 export function authorizedStats(request: Request, token = process.env.STATS_ADMIN_TOKEN, password = process.env.STATS_ADMIN_PASSWORD): boolean {
@@ -88,7 +90,7 @@ export async function readClickStats(days: number) {
   const sql = statsDatabase();
   const funnelDays = Math.min(days, 90);
   const [metadata, totals, daily, funnelRows] = await sql.transaction([
-    sql`SELECT started_at::text, funnel_started_at::text FROM click_stats_meta WHERE id = 1`,
+    sql`SELECT started_at::text, interaction_started_at::text FROM click_stats_meta WHERE id = 1`,
     sql`SELECT coalesce(sum(clicks), 0)::text AS clicks FROM click_daily`,
     sql`SELECT d.day::date::text AS day,
       coalesce(sum(c.clicks),0)::text AS total,
@@ -105,7 +107,7 @@ export async function readClickStats(days: number) {
     sql.query(FUNNEL_REPORT_SQL, [funnelDays]),
   ]);
   const funnel = {
-    startedAt: metadata[0]?.funnel_started_at, days: funnelDays,
+    startedAt: metadata[0]?.interaction_started_at, days: funnelDays, basis: 'interacted_sessions',
     total: funnelRows.find(r => !r.day && !r.browser && !r.entry_page)!,
     daily: funnelRows.filter(r => r.day), byBrowser: funnelRows.filter(r => r.browser),
     byEntryPage: funnelRows.filter(r => r.entry_page),
