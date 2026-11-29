@@ -1,5 +1,6 @@
 import { parseOutboundClick } from '@/lib/outbound';
-import { persistClick } from '@/lib/click-stats';
+import { persistClick, persistVisit } from '@/lib/click-stats';
+import { parseVisitEvent } from '@/lib/funnel';
 
 export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'no-store' };
@@ -27,12 +28,14 @@ export async function POST(request: Request) {
     payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch { return new Response(null, { status: 400, headers }); }
   const event = parseOutboundClick(payload);
-  if (!event) return new Response(null, { status: 400, headers });
+  const visit = event ? null : parseVisitEvent(payload);
+  if (!event && !visit) return new Response(null, { status: 400, headers });
   // Await durable storage on the server; the browser never waits before following the link.
   try {
-    await persistClick(event);
+    if (event) await persistClick(event);
+    else if (visit) await persistVisit(visit);
   } catch {
-    console.error('outbound_storage_failed');
+    console.error(visit ? 'funnel_storage_failed' : 'outbound_storage_failed');
     return new Response(null, { status: 503, headers });
   }
   return new Response(null, { status: 204, headers });

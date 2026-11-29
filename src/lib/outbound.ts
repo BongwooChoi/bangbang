@@ -27,12 +27,16 @@ export function parseOutboundClick(value: unknown): OutboundClick | null {
 
 type Transport = { beacon?: (url: string, body: string) => boolean; fetch: typeof fetch };
 // Diagnostics must never delay, cancel, or replace the user's original link navigation.
-export function reportOutboundClick(payload: OutboundClick, transport: Transport = {
+export function reportOutboundClick(payload: OutboundClick, transport?: Transport): void {
+  const id = payload.id ?? globalThis.crypto?.randomUUID?.();
+  sendDiagnostic({ ...payload, ...(id ? { id } : {}) }, transport);
+}
+
+export function sendDiagnostic(payload: object, transport: Transport = {
   beacon: typeof navigator !== 'undefined' && navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : undefined,
   fetch: globalThis.fetch.bind(globalThis),
 }): void {
-  const id = payload.id ?? globalThis.crypto?.randomUUID?.();
-  const body = JSON.stringify({ ...payload, ...(id ? { id } : {}) });
+  const body = JSON.stringify(payload);
   try { if (transport.beacon?.('/api/outbound', body)) return; } catch { /* Try keepalive instead. */ }
   try {
     void transport.fetch('/api/outbound', { method: 'POST', body, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, keepalive: true, credentials: 'same-origin', cache: 'no-store' }).catch(() => { /* Navigation still proceeds. */ });

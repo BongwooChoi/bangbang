@@ -17,3 +17,14 @@ CREATE TABLE IF NOT EXISTS click_daily (
   clicks bigint NOT NULL CHECK (clicks >= 0),
   PRIMARY KEY (day, placement, page, browser, activation)
 );
+ALTER TABLE click_stats_meta ADD COLUMN IF NOT EXISTS funnel_started_at timestamptz NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS funnel_visits (
+  visit_id uuid PRIMARY KEY,
+  first_seen timestamptz NOT NULL DEFAULT now(),
+  entry_page text NOT NULL CHECK (entry_page IN ('home','share','guide','other')),
+  browser text NOT NULL CHECK (browser IN ('browser','in_app','standalone')),
+  ready boolean NOT NULL,
+  detail_open boolean NOT NULL,
+  exit_source text CHECK (exit_source IN ('recommendation','draw','list','map','detail'))
+);
+CREATE INDEX IF NOT EXISTS funnel_visits_first_seen ON funnel_visits(first_seen);

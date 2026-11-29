@@ -13,6 +13,7 @@ import { compareRecommended } from '@/lib/recommendation';
 import { BusyDetails, BusySummary, RecommendationHelp, RecommendationReasons, RecommendedPick } from './recommendation';
 import { MAX_SEARCH_LENGTH, searchIntentLabels, type SearchIntent } from '@/lib/search-intent';
 import { EatplLink, openEatpl } from './eatpl-link';
+import { observeVisit, trackVisit } from '@/lib/visit-tracker';
 import { isMealCandidate, matchesSearchFood } from '@/lib/search-filters';
 import { knownMerchantName, includeCatalogMatches } from '@/lib/merchant-search';
 import { directoryError, directoryStreamType, readDirectory } from '@/lib/restaurant-stream';
@@ -129,6 +130,12 @@ export default function Explorer({ initialData, sharedIds = noSharedIds, childre
     return counts;
   }, [candidates]);
   const drawBusy = searchBusy || (loading && !searchData);
+  const candidatesReady = !drawBusy && !visibleError && filtered.length > 0;
+  const detailOpen = Boolean(selected || mapRestaurant);
+  useEffect(() => observeVisit(() => {
+    if (candidatesReady) trackVisit('ready');
+    if (detailOpen) trackVisit('detail');
+  }), [candidatesReady, detailOpen]);
   const recommended = useMemo(() => [...filtered].sort(compareRecommended)[0], [filtered]);
   const waitingForMatches = enriching && !searchData && filtered.length === 0;
   const mealCandidates = useMemo(() => data?.restaurants.filter(isMealCandidate), [data]);
@@ -296,7 +303,7 @@ export default function Explorer({ initialData, sharedIds = noSharedIds, childre
     {mapRestaurant && <Dialog title={mapRestaurant.name} onClose={() => setMapRestaurant(null)}>
       <p className="detail-address">{mapRestaurant.address}</p>
       <div className="detail-buttons">
-        <EatplLink className="primary-button" href={mapRestaurant.eatplUrl} placement="list">
+        <EatplLink className="primary-button" href={mapRestaurant.eatplUrl} placement="list" source="map">
           식당 방문 <ExternalLink size={16} aria-hidden="true"/>
         </EatplLink>
         <button className="secondary-button" onClick={() => {

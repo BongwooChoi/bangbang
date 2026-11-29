@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { RECORD_CLICK_SQL, statsDatabase } from '../src/lib/click-stats';
+import { FUNNEL_REPORT_SQL, RECORD_CLICK_SQL, RECORD_VISIT_SQL, statsDatabase } from '../src/lib/click-stats';
 async function main() {
   const sql = statsDatabase();
   const event = ['d431c117-3daf-4a98-b756-8ed096702369', 'list', 'home', 'browser', 'same_tab'];
@@ -19,6 +19,21 @@ async function main() {
   assert.equal(results[5][0].day, results[6][0].today);
   assert.equal(results[6][0].before, '2026-11-11');
   assert.equal(results[6][0].after, '2026-11-12');
+  const v1 = event[0], v2 = '11111111-1111-4111-8111-111111111111';
+  const [, , , , , , report] = await sql.transaction([
+    sql`CREATE TEMP TABLE funnel_visits (LIKE public.funnel_visits INCLUDING ALL) ON COMMIT DROP`,
+    sql.query(RECORD_VISIT_SQL, [v1, 'share', 'in_app', true, false, 'draw']),
+    sql.query(RECORD_VISIT_SQL, [v1, 'share', 'in_app', false, false, null]),
+    sql.query(RECORD_VISIT_SQL, [v1, 'share', 'in_app', true, true, null]),
+    sql.query(RECORD_VISIT_SQL, [v1, 'share', 'in_app', true, true, 'detail']),
+    sql.query(RECORD_VISIT_SQL, [v2, 'guide', 'browser', false, false, null]),
+    sql.query(FUNNEL_REPORT_SQL, [1]),
+  ]);
+  const total = report.find(r => !r.day && !r.browser && !r.entry_page)!;
+  assert.deepEqual([total.visits, total.ready, total.detail_views, total.exits, total.draw, total.detail], [2, 1, 1, 1, 1, 0]);
+  assert.equal(report.find(r => r.browser === 'in_app')?.exits, 1);
+  assert.equal(report.find(r => r.entry_page === 'guide')?.ready, 0);
+  console.log('PASS: visit deduplication, late events, first-exit attribution and cohort reports in temporary tables.');
   console.log('PASS: database persistence, click deduplication, atomic increments, KST midnight; production counts untouched.');
 }
 main().catch(() => { console.error('Statistics database verification failed'); process.exitCode = 1; });
