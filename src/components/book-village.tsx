@@ -39,7 +39,9 @@ export function PaperShop({ color, roof, emoji }: {color:string;roof:string;emoj
   </svg>;
 }
 
-export function BookVillage({ onBrowse, onCategory = onBrowse, onDraw, count, busy, error, onRetry, meals }: { onBrowse: (category: Category) => void; onCategory?: (category: Category) => void; onDraw: () => void; count: number; busy: boolean; error: string; onRetry: () => void; meals?: Restaurant[] }) {
+const exampleQuery = '강남역에서 30대가 많이 찾는 중식집은?';
+
+export function BookVillage({ onExampleSearch, onCategory, onDraw, count, busy, error, onRetry, meals }: { onExampleSearch: (query: string) => void; onCategory: (category: Category) => void; onDraw: () => void; count: number; busy: boolean; error: string; onRetry: () => void; meals?: Restaurant[] }) {
   const [paused,setPaused]=useState(false);
   const [mealPick, setMealPick] = useState<Restaurant>();
   const previousId = useRef('');
@@ -57,7 +59,7 @@ export function BookVillage({ onBrowse, onCategory = onBrowse, onDraw, count, bu
   useEffect(() => {
     if (!mealPick || !meals?.some(row => row.id === mealPick.id)) pickMeal();
   }, [mealPick, meals, pickMeal]);
-  const [mealLabel, setMealLabel] = useState('오늘의 식사 후보');
+  const [mealLabel, setMealLabel] = useState('오늘 한 끼, 여기 어때요?');
   useEffect(() => {
     let timer: number;
     function syncMeal() {
@@ -83,11 +85,11 @@ export function BookVillage({ onBrowse, onCategory = onBrowse, onDraw, count, bu
         <h1>{mealLabel}</h1>
         {mealPick && !busy && !error ? <div className="village-meal-card">
           <div className="village-meal-top"><span>{mealPick.genre}</span>
-            {meals && meals.length > 1 && <button type="button" onClick={pickMeal} aria-label="다른 식사 후보 뽑기"><Shuffle size={15}/> 다시 뽑기</button>}
+            {meals && meals.length > 1 && <button type="button" onClick={pickMeal}><Shuffle size={15}/> 다른 집 보기</button>}
           </div>
           <strong className="village-meal-name" aria-live="polite">{mealPick.name}</strong>
-          <p>{mealPick.address.split(' (')[0]}</p>
-          <EatplLink className="village-meal-link" placement="list" source="recommendation" href={mealPick.eatplUrl} aria-label={`${mealPick.name} AI 요약·메뉴·지도 보기`}>AI 요약·메뉴·지도 보기 <span aria-hidden="true">↗</span></EatplLink>
+          <p>{mealPick.localFavorite && '동네 단골 많은 곳 · '}뱅뱅사거리에서 직선 {mealPick.distance.toLocaleString('ko-KR')}m</p>
+          <EatplLink className="village-meal-link" placement="list" source="recommendation" href={mealPick.eatplUrl} aria-label={`이 집 메뉴 구경하기 · ${mealPick.name}`}>이 집 메뉴 구경하기 <span aria-hidden="true">↗</span></EatplLink>
         </div> : <p>강남역부터 양재역까지, 오늘은 어디서 먹을까요?<br/>가게 그림을 누르면 음식 종류별 지도가 열려요.</p>}
       </div>
       <div className="village-actions">
@@ -96,7 +98,7 @@ export function BookVillage({ onBrowse, onCategory = onBrowse, onDraw, count, bu
           {busy ? '맛집 후보를 찾는 중…' : needsRetry ? '맛집 다시 불러오기' : '한 집 뽑기'}
           <ArrowRight size={18}/>
         </button>
-        <button className="world-search" onClick={() => onBrowse('all')}><Search size={18}/>원하는 조건으로 찾기</button>
+        <button type="button" className="world-search" onClick={() => onExampleSearch(exampleQuery)}><Search size={18} aria-hidden="true"/>{exampleQuery}</button>
       </div>
       <p id="village-draw-status" className="village-status" role="status">
         {busy ? '후보를 불러오면 한 집을 뽑을 수 있어요.'
