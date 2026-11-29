@@ -1,6 +1,6 @@
 # 클릭 통계 운영
 
-`/api/stats`는 관리자 전용 HTML 보고서다. 사용자명은 `admin`, 비밀번호는 `STATS_ADMIN_TOKEN`이다. HTTPS로 접속한다. `?days=90` 또는 `?days=366`으로 기간을 바꿀 수 있고 `?days=30&format=json`은 JSON을 반환한다. 자동 조회에는 `Authorization: Bearer <STATS_ADMIN_TOKEN>`도 지원한다. 비밀번호는 URL에 넣지 않는다.
+`/api/stats`는 관리자 전용 HTML 보고서다. 사용자명은 `admin`, 화면 비밀번호는 `STATS_ADMIN_PASSWORD`로 설정한다. 이 변수를 설정하지 않은 기존 배포는 `STATS_ADMIN_TOKEN`으로도 로그인한다. HTTPS로 접속한다. `?days=90` 또는 `?days=366`으로 기간을 바꿀 수 있고 `?days=30&format=json`은 JSON을 반환한다. 자동 조회에는 `Authorization: Bearer <STATS_ADMIN_TOKEN>`도 지원한다. 비밀번호는 URL에 넣지 않는다.
 
 한국 시간(Asia/Seoul) 기준 누적·일별 클릭 합계와 목록/상세 버튼별 횟수를 제공한다. 공유 화면과 인앱 브라우저 열은 전체에 포함되는 별도 분류다. 클릭이 없었던 날짜는 0으로 표시하며 저장 시작 전 날짜는 표시하지 않는다. 같은 사람이 다시 누르면 추가된다. BC의 인정 순사용자나 실제 도착·체류를 측정하는 수치가 아니며 요청 차단·통신 실패·우클릭 메뉴는 누락될 수 있다. 공개 기록 API이므로 자동화된 요청이 없는 실사용 통계라고 보증하지 않는다.
 

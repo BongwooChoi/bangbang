@@ -17,6 +17,18 @@ test('stats deny missing, malformed and incorrect credentials; support browser B
   assert.equal(authorizedStats(req('Bearer short'), 'short'), false);
 });
 
+test('a configured screen password replaces legacy Basic login without changing the Bearer token', () => {
+  const token = 'synthetic-token-'.repeat(3);
+  const password = 'demo@123';
+  const check = (authorization: string) => authorizedStats(new Request('https://example.test/api/stats', { headers: { authorization } }), token, password);
+  const basic = (user: string, pass: string) => 'Basic ' + Buffer.from(user + ':' + pass).toString('base64');
+  assert.ok(check(basic('admin', password)));
+  assert.ok(check('Bearer ' + token));
+  assert.equal(check(basic('admin', token)), false);
+  assert.equal(check(basic('guest', password)), false);
+  assert.equal(check('Bearer ' + password), false);
+});
+
 test('stats endpoint challenges before reading storage, rejects unbounded periods', async () => {
   const original = process.env.STATS_ADMIN_TOKEN;
   process.env.STATS_ADMIN_TOKEN = 'synthetic-test-token-'.repeat(3);

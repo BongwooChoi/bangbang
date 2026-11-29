@@ -65,16 +65,22 @@ SELECT day::text, browser, entry_page, count(*)::int AS visits,
 FROM visits GROUP BY GROUPING SETS ((), (day), (browser), (entry_page))
 ORDER BY day DESC NULLS LAST, browser, entry_page`;
 
-export function authorizedStats(request: Request, secret = process.env.STATS_ADMIN_TOKEN): boolean {
-  if (!secret || secret.length < 32) return false;
+export function authorizedStats(request: Request, token = process.env.STATS_ADMIN_TOKEN, password = process.env.STATS_ADMIN_PASSWORD): boolean {
+  const bearer = token && token.length >= 32 ? token : undefined;
   const header = request.headers.get('authorization') ?? '';
-  let supplied = '';
-  if (header.startsWith('Bearer ')) supplied = header.slice(7);
-  if (header.startsWith('Basic ')) {
+  let expected: string | undefined;
+  let supplied: string;
+  if (header.startsWith('Bearer ')) {
+    expected = bearer;
+    supplied = header.slice(7);
+  } else if (header.startsWith('Basic ')) {
     const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
-    if (decoded.startsWith('admin:')) supplied = decoded.slice(6);
-  }
-  const a = Buffer.from(supplied); const b = Buffer.from(secret);
+    if (!decoded.startsWith('admin:')) return false;
+    expected = password ?? bearer;
+    supplied = decoded.slice(6);
+  } else return false;
+  if (!expected) return false;
+  const a = Buffer.from(supplied); const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
