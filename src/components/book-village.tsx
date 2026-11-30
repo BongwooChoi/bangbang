@@ -1,9 +1,9 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowRight, Pause, Play, RefreshCw, Search, Shuffle } from 'lucide-react';
 import type { Category, Restaurant } from '@/lib/restaurants';
 import { seoulMealPeriod } from '@/lib/meal-period';
-import { EatplLink } from './eatpl-link';
+import { FeaturedRestaurant } from './featured-restaurant';
 import { Mascot } from './mascot';
 
 const shops: {category: Category; label: string; emoji: string; x: number; y: number; color: string; roof: string}[] = [
@@ -41,24 +41,8 @@ export function PaperShop({ color, roof, emoji }: {color:string;roof:string;emoj
 
 const exampleQuery = '강남역에서 30대가 많이 찾는 중식집은?';
 
-export function BookVillage({ onExampleSearch, onCategory, onDraw, count, busy, error, onRetry, meals }: { onExampleSearch: (query: string) => void; onCategory: (category: Category) => void; onDraw: () => void; count: number; busy: boolean; error: string; onRetry: () => void; meals?: Restaurant[] }) {
+export function BookVillage({ onExampleSearch, onCategory, onDraw, count, busy, error, onRetry, restaurants, enriching, partial }: { onExampleSearch: (query: string) => void; onCategory: (category: Category) => void; onDraw: () => void; count: number; busy: boolean; error: string; onRetry: () => void; restaurants?: Restaurant[]; enriching?: boolean; partial?: boolean }) {
   const [paused,setPaused]=useState(false);
-  const [mealPick, setMealPick] = useState<Restaurant>();
-  const previousId = useRef('');
-  const pickMeal = useCallback(() => {
-    if (!meals?.length) { setMealPick(undefined); return; }
-    if (!previousId.current) {
-      try { previousId.current = sessionStorage.getItem('bangbang-last-meal') ?? ''; } catch { /* Storage is optional. */ }
-    }
-    const choices = meals.length > 1 ? meals.filter(r => r.id !== previousId.current) : meals;
-    const next = choices[Math.floor(Math.random() * choices.length)];
-    previousId.current = next.id;
-    setMealPick(next);
-    try { sessionStorage.setItem('bangbang-last-meal', next.id); } catch { /* The in-memory pick still works. */ }
-  }, [meals]);
-  useEffect(() => {
-    if (!mealPick || !meals?.some(row => row.id === mealPick.id)) pickMeal();
-  }, [mealPick, meals, pickMeal]);
   const [mealLabel, setMealLabel] = useState('오늘 한 끼, 여기 어때요?');
   useEffect(() => {
     let timer: number;
@@ -83,19 +67,12 @@ export function BookVillage({ onExampleSearch, onCategory, onDraw, count, busy, 
       <div className="village-heading">
         <span className="book-kicker">뱅뱅사거리 · 우리 동네 맛집 지도</span>
         <h1>{mealLabel}</h1>
-        {mealPick && !busy && !error ? <div className="village-meal-card">
-          <div className="village-meal-top"><span>{mealPick.genre}</span>
-            {meals && meals.length > 1 && <button type="button" onClick={pickMeal}><Shuffle size={15}/> 다른 집 보기</button>}
-          </div>
-          <strong className="village-meal-name" aria-live="polite">{mealPick.name}</strong>
-          <p>{mealPick.localFavorite && '동네 단골 많은 곳 · '}뱅뱅사거리에서 직선 {mealPick.distance.toLocaleString('ko-KR')}m</p>
-          <EatplLink className="village-meal-link" placement="list" source="recommendation" href={mealPick.eatplUrl} aria-label={`이 집 메뉴 구경하기 · ${mealPick.name}`}>이 집 메뉴 구경하기 <span aria-hidden="true">↗</span></EatplLink>
-        </div> : <p>강남역부터 양재역까지, 오늘은 어디서 먹을까요?<br/>가게 그림을 누르면 음식 종류별 지도가 열려요.</p>}
+        <FeaturedRestaurant rows={restaurants} loading={busy} enriching={enriching} partial={partial} error={error}/>
       </div>
       <div className="village-actions">
         <button className="world-draw" onClick={needsRetry ? onRetry : onDraw} disabled={busy} aria-busy={busy} aria-describedby="village-draw-status">
           {busy || needsRetry ? <RefreshCw size={21} className={busy ? 'spin' : undefined}/> : <Shuffle size={21}/>}
-          {busy ? '맛집 후보를 찾는 중…' : needsRetry ? '맛집 다시 불러오기' : '한 집 뽑기'}
+          {busy ? '맛집 후보를 찾는 중…' : needsRetry ? '맛집 다시 불러오기' : '그냥 골라줘'}
           <ArrowRight size={18}/>
         </button>
         <button type="button" className="world-search" onClick={() => onExampleSearch(exampleQuery)}><Search size={18} aria-hidden="true"/>{exampleQuery}</button>
@@ -103,7 +80,7 @@ export function BookVillage({ onExampleSearch, onCategory, onDraw, count, busy, 
       <p id="village-draw-status" className="village-status" role="status">
         {busy ? '후보를 불러오면 한 집을 뽑을 수 있어요.'
           : error ? error
-          : count ? `${count}곳 중 한 곳을 골라 매장 페이지를 열어요.` : '지금 뽑을 수 있는 맛집이 없어요.'}
+          : count ? `‘그냥 골라줘’는 전체 후보 ${count}곳 중 한 곳을 무작위로 열어요.` : '지금 뽑을 수 있는 맛집이 없어요.'}
       </p>
     </div>
     <div className="paper-town" role="group" aria-label="음식 종류별 종이 마을">

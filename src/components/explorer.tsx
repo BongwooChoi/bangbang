@@ -14,7 +14,7 @@ import { BusyDetails, BusySummary, RecommendationHelp, RecommendationReasons, Re
 import { MAX_SEARCH_LENGTH, searchIntentLabels, type SearchIntent } from '@/lib/search-intent';
 import { EatplLink, openEatpl } from './eatpl-link';
 import { observeVisit, trackVisit } from '@/lib/visit-tracker';
-import { isMealCandidate, matchesSearchFood } from '@/lib/search-filters';
+import { matchesSearchFood } from '@/lib/search-filters';
 import { knownMerchantName, includeCatalogMatches } from '@/lib/merchant-search';
 import { directoryError, directoryStreamType, readDirectory } from '@/lib/restaurant-stream';
 import { RestaurantNextStep } from './restaurant-next-step';
@@ -138,7 +138,6 @@ export default function Explorer({ initialData, sharedIds = noSharedIds, childre
   }), [candidatesReady, detailOpen]);
   const recommended = useMemo(() => [...filtered].sort(compareRecommended)[0], [filtered]);
   const waitingForMatches = enriching && !searchData && filtered.length === 0;
-  const mealCandidates = useMemo(() => data?.restaurants.filter(isMealCandidate), [data]);
   const missingShared = sharedIds.filter(id => !restaurants.some(r => r.id === id));
   const savedRows = restaurants.filter(r => saved.includes(r.id));
   function toggleSave(r: Restaurant) {
@@ -247,7 +246,7 @@ export default function Explorer({ initialData, sharedIds = noSharedIds, childre
           <div className="book-spine" aria-hidden="true"/>
           <div className={`book-page-scroll ${bookPageClass}`} ref={bookScroll}>
             <section id="town-page" className="book-leaf town-leaf" hidden={chapter !== 'town'} tabIndex={-1} aria-label="동네 펼치기">
-              {mapCategory !== null ? <CategoryMap onSelect={setMapRestaurant} category={mapCategory} restaurants={filtered} selected={selected} busy={loading || waitingForMatches} error={visibleError} onCategory={next => { setMapCategory(next); setCategory(next); }} onBack={() => turnPage('town')} onList={() => browseCategory(mapCategory, true)} onDraw={draw} onRetry={() => void refresh()}/> : <BookVillage meals={mealCandidates} onExampleSearch={searchExample} onCategory={openCategoryMap} onDraw={draw} count={filtered.length} busy={loading || searchBusy} error={visibleError} onRetry={() => void refresh()}/>}
+              {mapCategory !== null ? <CategoryMap onSelect={setMapRestaurant} category={mapCategory} restaurants={filtered} selected={selected} busy={loading || waitingForMatches} error={visibleError} onCategory={next => { setMapCategory(next); setCategory(next); }} onBack={() => turnPage('town')} onList={() => browseCategory(mapCategory, true)} onDraw={draw} onRetry={() => void refresh()}/> : <BookVillage restaurants={data?.restaurants} enriching={enriching} partial={data?.partial} onExampleSearch={searchExample} onCategory={openCategoryMap} onDraw={draw} count={filtered.length} busy={loading || searchBusy} error={visibleError} onRetry={() => void refresh()}/>}
             </section>
             <div id="search-page" className={'book-leaf search-leaf ' + (chapter === 'saved' ? 'saved-leaf' : '')} hidden={chapter === 'town'} tabIndex={-1}>
               <div className="chapter-heading"><div><span className="book-kicker">{chapter === 'saved' ? 'CHAPTER 03 · 나의 수첩' : 'CHAPTER 02 · 맛집 찾기'}</span><h2>{chapter === 'saved' ? '다음에 또, 이 집.' : category === 'all' ? '한 끼를 찾아요' : `${categoryInfo(category).label} 맛집 찾기`}</h2></div><div className="chapter-actions"><button className="chapter-back" aria-label="동네 책장으로 돌아가기" onClick={() => turnPage('town')}><ArrowRight size={16}/>동네로</button></div></div>

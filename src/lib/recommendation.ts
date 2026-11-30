@@ -1,4 +1,13 @@
-import type { Restaurant } from './restaurants';
+import type { CustomerAge, CustomerGender } from './customers';
+import type { Category, Restaurant } from './restaurants';
+
+export function featuredRestaurant(rows: Restaurant[], category: Category, age: CustomerAge, gender: CustomerGender) {
+  const filterCustomers = age !== 'all' || gender !== 'all';
+  return rows.filter(row => row.category === category && row.localRank !== null && (
+    !filterCustomers || row.customerGroups.some(group => group.rank === 1
+      && (age === 'all' || group.age === age) && (gender === 'all' || group.gender === gender))
+  )).sort((a, b) => a.localRank! - b.localRank! || a.distance - b.distance || a.id.localeCompare(b.id, 'en'))[0];
+}
 
 // Product heuristics, not an eat.pl rating or a learned taste prediction.
 export const RECOMMENDATION_WEIGHTS = { distance: 40, localRank: 40, localFavorite: 20 } as const;

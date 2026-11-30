@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Restaurant } from '../src/lib/restaurants';
 import { filterRestaurants } from '../src/lib/restaurants';
-import { busyDayLabel, busyPeriodLabel, compareRecommended, recommendationBreakdown, recommendationReasons } from '../src/lib/recommendation';
+import { busyDayLabel, busyPeriodLabel, compareRecommended, featuredRestaurant, recommendationBreakdown, recommendationReasons } from '../src/lib/recommendation';
 
 const row: Restaurant = {
   id: 'synthetic', name: '가상 밥집', address: '가상 주소', genre: '한식', category: 'korean',
@@ -12,6 +12,28 @@ const row: Restaurant = {
   customerGroups: [],
 };
 const options = { category: 'all' as const, zone: 'all' as const, query: '', sort: 'recommended', localOnly: false };
+
+test('featured pick uses fractional local percentile, then distance and stable ID within the selected category', () => {
+  const rows: Restaurant[] = [row, { ...row, id: 'z', localRank: 0.22 }, { ...row, id: 'a', localRank: 0.22 },
+    { ...row, id: 'far', localRank: 0.22, distance: 900 }, { ...row, id: 'unknown', localRank: null },
+    { ...row, category: 'cafe', id: 'coffee', localRank: 0 }];
+  assert.equal(featuredRestaurant(rows, 'korean', 'all', 'all')?.id, 'a');
+  assert.equal(featuredRestaurant(rows.toReversed(), 'korean', 'all', 'all')?.id, 'a');
+  assert.equal(featuredRestaurant(rows, 'cafe', 'all', 'all')?.id, 'coffee');
+  assert.equal(featuredRestaurant([rows[4]], 'korean', 'all', 'all'), undefined);
+});
+
+test('featured demographics match only the first customer group, including when one selector is unrestricted', () => {
+  const customerGroups: Restaurant['customerGroups'] = [
+    { rank: 1, age: '30', gender: 'female', label: '30대 여성' },
+    { rank: 2, age: '40', gender: 'male', label: '40대 남성' },
+  ];
+  const rows = [{ ...row, customerGroups }, { ...row, id: 'unknown', localRank: 0 }];
+  for (const [age, gender] of [['30', 'female'], ['all', 'female'], ['30', 'all']] as const)
+    assert.equal(featuredRestaurant(rows, 'korean', age, gender)?.id, row.id);
+  for (const [age, gender] of [['40', 'male'], ['30', 'male'], ['40', 'all']] as const)
+    assert.equal(featuredRestaurant(rows, 'korean', age, gender), undefined);
+});
 
 test('balanced recommendations can outrank the nearest restaurant without changing distance sort', () => {
   const nearest = { ...row, id: 'nearest', distance: 0, localRank: 95, localFavorite: false };
