@@ -51,14 +51,25 @@ export async function loadRestaurants(filters: { merNm?: string; merTpbuzNm?: st
     const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.any([deadline, AbortSignal.timeout(12_000)]), headers: { 'Accept': 'application/json' } });
     // Do not retry or continue queued requests after a provider throttle response.
     if (response.status === 429) rateLimited = true;
-    if (!response.ok) throw new Error('upstream_unavailable');
+    if (!response.ok) throw new Error(`upstream_http_${response.status}`);
     const payload: unknown = await response.json();
     const restaurants = normalizePayload(payload);
     return { restaurants, atLimit: (payload as { items: unknown[] }).items.length >= 100 };
   }
   const results = await settleWithLimit(SEARCH_STREETS.map(location => () => search(location, filters.merTpbuzNm ?? undefined)));
   const successful = results.filter(r => r.status === 'fulfilled');
-  if (!successful.length) throw new Error('restaurants_unavailable');
+  if (!successful.length) {
+    if (!options.signal?.aborted) {
+      const failures = results.flatMap(result => {
+        if (result.status !== 'rejected') return [];
+        const error = result.reason;
+        return [error instanceof Error && /^upstream_(http_\d{3}|rate_limited)$/.test(error.message)
+          ? error.message : error instanceof Error ? error.name : 'unknown'];
+      });
+      console.warn('restaurant_directory_unavailable', [...new Set(failures)].join(','));
+    }
+    throw new Error('restaurants_unavailable');
+  }
   const compactName = filters.merNm?.replace(/\s+/g, '');
   // A provider literal search can miss a registered name written without spaces.
   const retryCompactName = compactName && compactName !== filters.merNm && successful.length === results.length

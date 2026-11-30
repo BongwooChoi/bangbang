@@ -26,12 +26,15 @@ test('directory streams usable base rows before blocked supplements, then matche
   const response = await GET(request);
   assert.match(response.headers.get('Content-Type')!, /ndjson/);
   let receivedBase = false;
+  let joined: Promise<Response> | undefined;
   const complete = await readDirectory(response, data => {
     assert.deepEqual(data.restaurants.map(r => r.id), ['base']);
     receivedBase = true;
+    joined = GET(new Request(request.url));
     release();
   });
   assert.ok(receivedBase);
+  assert.deepEqual((await (await joined)!.json()).restaurants, complete.restaurants);
   assert.equal(calls, SEARCH_STREETS.length + SUPPLEMENTAL_GENRES.length);
   assert.deepEqual(complete.restaurants.map(r => r.id), ['base', 'extra']);
   const legacy = await GET(new Request(request.url));

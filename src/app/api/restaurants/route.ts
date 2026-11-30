@@ -1,4 +1,4 @@
-import { loadRestaurants } from '@/lib/eatpl';
+import { liveDirectory } from '@/lib/live-directory';
 import { directoryError, directoryStreamType, type DirectoryEvent } from '@/lib/restaurant-stream';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -15,10 +15,10 @@ export async function GET(request: Request) {
         };
         const sent = new Set<string>();
         try {
-          const data = await loadRestaurants({}, { signal, onBase(base) {
+          const data = await liveDirectory(signal, base => {
             for (const row of base.restaurants) sent.add(row.id);
             send({ phase: 'base', batch: base });
-          } });
+          });
           send({ phase: 'complete', batch: { ...data, restaurants: data.restaurants.filter(row => !sent.has(row.id)) } });
         } catch {
           send({ phase: 'error' });
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     return new Response(body, { headers: { ...headers, 'Content-Type': directoryStreamType + '; charset=utf-8' } });
   }
   try {
-    return Response.json(await loadRestaurants({}, { signal: request.signal }), { headers });
+    return Response.json(await liveDirectory(request.signal), { headers });
   } catch {
     return Response.json({ error: directoryError }, { status: 503, headers });
   }
