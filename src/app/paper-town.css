@@ -186,9 +186,10 @@
   border-radius: 12px; background: #fffaf0; color: #4e473b; font-size: 13px; font-weight: 650;
 }
 .featured-categories button[aria-pressed="true"] { background: #365740; border-color: #365740; color: white; }
-.featured-demographics { border-bottom: 1px dashed #d5c3a5; font-size: 13px; color: #514b40; }
-.featured-demographics summary { min-height: 44px; padding: 12px 0; cursor: pointer; }
-.featured-demographics > div { display: flex; gap: 8px; padding-bottom: 8px; }
+.featured-demographics {
+  display: flex; gap: 8px; padding: 6px 0 8px;
+  border-bottom: 1px dashed #d5c3a5; font-size: 13px; color: #514b40;
+}
 .featured-demographics label { flex: 1; min-width: 0; }
 .featured-demographics select {
   display: block; width: 100%; min-height: 44px; margin-top: 3px; color: #314b39;
