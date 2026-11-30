@@ -8,10 +8,12 @@ type Flight = {
   result: Promise<RestaurantResponse>;
 };
 let active: Flight | undefined;
+const directoryTtlMs = 5 * 60_000;
+let recent: { data: RestaurantResponse; expiresAt: number } | undefined;
 
-// Only join unfinished home requests. Drop the directory as soon as the lookup settles.
 export function liveDirectory(signal: AbortSignal, onBase?: Listener) {
   signal.throwIfAborted();
+  if (recent && Date.now() < recent.expiresAt) return Promise.resolve(recent.data);
   if (!active) {
     const listeners = new Set<Listener>();
     const flight: Flight = { listeners, result: loadRestaurants({}, {
@@ -19,6 +21,14 @@ export function liveDirectory(signal: AbortSignal, onBase?: Listener) {
         flight.base = batch;
         for (const listener of listeners) listener(batch);
       },
+    }).then(data => {
+      // Share only the last complete, normalized home catalog in this worker.
+      if (!data.partial && data.restaurants.length) {
+        const entry = { data, expiresAt: Date.now() + directoryTtlMs };
+        recent = entry;
+        setTimeout(() => { if (recent === entry) recent = undefined; }, directoryTtlMs).unref();
+      }
+      return data;
     }).finally(() => { active = undefined; }) };
     active = flight;
   }

@@ -39,6 +39,13 @@ test('directory streams usable base rows before blocked supplements, then matche
   assert.deepEqual(complete.restaurants.map(r => r.id), ['base', 'extra']);
   const legacy = await GET(new Request(request.url));
   assert.deepEqual((await legacy.json()).restaurants, complete.restaurants);
+  const cached = await readDirectory(await GET(request), () => assert.fail('cache hit needs no preview'));
+  assert.deepEqual(cached, complete);
+  assert.equal(calls, SEARCH_STREETS.length + SUPPLEMENTAL_GENRES.length);
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now + 5 * 60_000);
+  await GET(new Request(request.url));
+  assert.equal(calls, 2 * (SEARCH_STREETS.length + SUPPLEMENTAL_GENRES.length));
 });
 
 test('directory reader handles fragmented Korean UTF-8 and rejects an interrupted preview', async () => {
