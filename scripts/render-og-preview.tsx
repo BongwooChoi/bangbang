@@ -7,7 +7,7 @@ import { Mascot } from '../src/components/mascot';
 // tsx's standalone renderer also supports the app's JSX-preserve compilation.
 Object.assign(globalThis, { React });
 const css = ['globals.css', 'paper.css', 'book-world.css', 'paper-town.css'].map(name => readFileSync(new URL(`../src/app/${name}`, import.meta.url), 'utf8')).join('\n');
-const village = renderToStaticMarkup(<BookVillage onCategory={() => {}} onExampleSearch={() => {}} onDraw={() => {}} count={0} busy={false} error="" onRetry={() => {}}/>);
+const village = renderToStaticMarkup(<BookVillage onCategory={() => {}} onExampleSearch={() => {}} onDraw={() => {}} zone="all" onZone={() => {}} busy={false} error="" onRetry={() => {}}/>);
 const mascot = renderToStaticMarkup(<Mascot size={53}/>);
 
 // The same flat illustrated shops as the app, without restaurant data or API requests.

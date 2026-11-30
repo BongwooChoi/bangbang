@@ -58,7 +58,13 @@ export function distanceMeters(a: Point, b: Point): number {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
   return 6_371_000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
 }
-export type Zone = 'all' | 'bangbang' | 'gangnam' | 'yangjae';
+export const ZONES = [
+  { id: 'all', label: '전체' },
+  { id: 'gangnam', label: '강남역 쪽' },
+  { id: 'bangbang', label: '뱅뱅사거리' },
+  { id: 'yangjae', label: '양재역 쪽' },
+] as const;
+export type Zone = typeof ZONES[number]['id'];
 export function zoneOf(p: Point): Exclude<Zone, 'all'> {
   if (distanceMeters(p, STATIONS.yangjae) <= STATION_RADIUS_METERS) return 'yangjae';
   if (distanceMeters(p, STATIONS.gangnam) <= STATION_RADIUS_METERS) return 'gangnam';

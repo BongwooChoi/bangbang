@@ -178,6 +178,15 @@
   gap: 8px;
 }
 .village-meal-top { margin: 9px 0 5px; color: #835233; font-size: 13px; font-weight: 700; }
+.featured-zones {
+  display: flex; gap: 2px; padding: 2px; margin-bottom: 5px;
+  border-radius: 10px; background: #f0e7d6; overflow-x: auto;
+}
+.featured-zones button {
+  flex: 1 0 auto; min-height: 44px; min-width: 44px; padding: 0 4px;
+  border-radius: 8px; background: transparent; color: #574d3f; font-size: 12px; white-space: nowrap;
+}
+.featured-zones button[aria-pressed="true"] { background: #fffaf0; color: #354e37; font-weight: 750; box-shadow: 0 1px 3px #594c342e; }
 .featured-categories {
   display: flex; gap: 5px; overflow-x: auto; padding: 3px;
 }
