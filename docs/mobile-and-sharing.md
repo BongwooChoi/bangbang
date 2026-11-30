@@ -46,7 +46,7 @@ HTTPS, Web App Manifest, 앱 이름, 192px·512px 아이콘, 시작 URL, standal
 | 링크 복사 | 기본 공유를 지원하지 않아도 사용 가능. 복사 성공 안내, 실패 시 선택 가능한 URL 제공 |
 | 링크 미리보기 | 우리 페이지의 제목·설명·대표 이미지를 Open Graph 메타데이터로 제공. 실제 내용과 일치하고 사용 권한이 있는 이미지 사용 |
 
-홈 링크는 ‘뱅뱅밥 · 카드 데이터로 찾는 동네 맛집’과 연령·성별·단골 조건을 활용하는 자연어 AI 검색 설명을 사용한다. 음식점 공유 페이지는 식당명·함께 식사하자는 설명을 유지한다. 공통 썸네일은 `/og-paper-village.png`(1200×630)이며 아래의 생성 절차를 따른다. 이전 `/og-popup-book.png`, `/og-image.png`, `/og-ai-search.png`, `/og-card-data.png`, `/og-paper-town.png`는 기존 링크 호환을 위해 남긴다. 운영 배포 후 [카카오 URL 메타 정보 관리](https://developers.kakao.com/tool/debugger/sharing)에서 홈 URL의 캐시를 초기화하고 새 미리보기를 확인한다.
+홈 링크는 ‘뱅뱅밥 · 카드 데이터로 찾는 동네 맛집’과 음식 종류·주요 고객층을 선택하는 매출 순위 추천과 AI 검색 설명을 사용한다. 음식점 공유 페이지는 식당명·함께 식사하자는 설명을 유지한다. 공통 썸네일은 `/og-ranked-picks.png`(1200×630)이며 아래의 생성 절차를 따른다. 이전 `/og-paper-village.png`, `/og-popup-book.png`, `/og-image.png`, `/og-ai-search.png`, `/og-card-data.png`, `/og-paper-town.png`는 기존 링크 호환을 위해 남긴다. 운영 배포 후 [카카오 URL 메타 정보 관리](https://developers.kakao.com/tool/debugger/sharing)에서 홈 URL의 캐시를 초기화하고 새 미리보기를 확인한다.
 
 카카오톡 공유에는 [Kakao.Share](https://developers.kakao.com/docs/latest/ko/kakaotalk-share/js-link)를 사용한다. 자동으로 지인에게 메시지를 발송하는 기능은 만들지 않는다. 사용자가 수신자를 선택하고 전송한다. SDK를 열었다는 사실만으로 전달 성공으로 기록하지 않는다.
 
@@ -86,7 +86,7 @@ GitHub에서는 누구나 PR로 기여할 수 있도록 한다. Vercel 계정에
 
 책갈피로 동네·검색·나의 수첩을 이동한다. 추천·상세·공유 카드는 책 위에서 열린다. 즐겨찾기·검색·추천·잇플 링크 동작은 유지한다. 공유 링크는 후보 목록 책장으로 바로 열린다. 마을의 굴뚝·캐릭터 움직임은 끄기 버튼과 `prefers-reduced-motion`으로 정지할 수 있다. `paper-town.css`가 현재 마을과 고정 지도 표현을 담당한다. 서비스 워커 shell 버전은 v16이며 음식점 응답과 지도 타일은 캐시하지 않는다.
 
-공유 썸네일도 앱의 `BookVillage`를 렌더링한다. `node scripts/generate-assets.mjs`가 PWA 아이콘과 `tmp/og-popup-book.html`을 준비한다. ego-browser의 기존 작업 공간에서 `scripts/capture-social-card.mjs`의 `captureSocialCard(page)`를 호출하면 1200×630 PNG를 `public/og-paper-village.png`로 저장한다. 한글 폰트가 있는 환경에서 실행하고 시각 검수 후 커밋한다. 실제 음식점 데이터나 API는 사용하지 않는다.
+공유 썸네일도 앱의 `BookVillage`를 렌더링한다. `node scripts/generate-assets.mjs`가 PWA 아이콘과 `tmp/og-popup-book.html`을 준비한다. ego-browser의 기존 작업 공간에서 `scripts/capture-social-card.mjs`의 `captureSocialCard(page)`를 호출하면 1200×630 PNG를 `public/og-ranked-picks.png`로 저장한다. 한글 폰트가 있는 환경에서 실행하고 시각 검수 후 커밋한다. 실제 음식점 데이터나 API는 사용하지 않는다.
 
 2026년 11월 21일 기준, 종이 지도와 검색 지도에서 식당을 선택하면 이름·주소와 함께 ‘식당 방문’, ‘식당 공유’가 표시된다. 숫자 묶음 안에서 식당을 선택해도 같은 선택창이 열린다. ‘식당 방문’은 현재 탭에서 잇플 원본 주소를 열고 목록(`list`) 이동 통계에 기록한다. ‘식당 공유’는 선택한 식당의 뱅뱅밥 링크를 담은 기존 공유창을 연다.
 

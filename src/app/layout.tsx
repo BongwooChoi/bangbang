@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { VisitEntry } from '@/components/visit-entry';
 import { Analytics } from '@vercel/analytics/next';
-import { IS_PREVIEW, SITE_DESCRIPTION, SITE_TITLE, SITE_URL, SOCIAL_TITLE, SOCIAL_IMAGE, serializeJsonLd, websiteSchema } from '@/lib/site';
+import { IS_PREVIEW, SITE_DESCRIPTION, SITE_TITLE, SITE_URL, SOCIAL_TITLE, SOCIAL_IMAGE, SOCIAL_IMAGE_ALT, serializeJsonLd, websiteSchema } from '@/lib/site';
 import './globals.css';
 import './paper.css';
 import './book-world.css';
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   applicationName: '뱅뱅밥', manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: '뱅뱅밥' },
   icons: { icon: '/icon.svg', apple: '/icons/apple-touch-icon.png' },
-  openGraph: { title: SOCIAL_TITLE, description: SITE_DESCRIPTION, locale: 'ko_KR', type: 'website', siteName: '뱅뱅밥', images: [{ url: SOCIAL_IMAGE, width: 1200, height: 630, alt: '뱅뱅밥 종이 마을 맛집 지도 · 30대 여성이 많이 찾는 카페? 카드 데이터와 AI로 찾아요.' }] },
+  openGraph: { title: SOCIAL_TITLE, description: SITE_DESCRIPTION, locale: 'ko_KR', type: 'website', siteName: '뱅뱅밥', images: [{ url: SOCIAL_IMAGE, width: 1200, height: 630, alt: SOCIAL_IMAGE_ALT }] },
   twitter: { card: 'summary_large_image', title: SOCIAL_TITLE, description: SITE_DESCRIPTION, images: [SOCIAL_IMAGE] },
   referrer: 'strict-origin-when-cross-origin',
 };
