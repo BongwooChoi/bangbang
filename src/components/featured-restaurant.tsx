@@ -13,7 +13,6 @@ export function FeaturedRestaurant({ rows, zone, onZone, loading, enriching, par
   const [gender, setGender] = useState<CustomerGender>('all');
   const hasCustomerFilter = age !== 'all' || gender !== 'all';
   const pick = featuredRestaurant(rows ?? [], category, age, gender);
-  const topCustomer = pick?.customerGroups.find(group => group.rank === 1);
   return <section className="village-meal-card" aria-label="음식 종류별 매출 상위 가게">
     <div className="featured-zones" role="group" aria-label="추천 지역">
       {ZONES.map(option => <button type="button" key={option.id} aria-pressed={zone === option.id}
@@ -33,10 +32,10 @@ export function FeaturedRestaurant({ rows, zone, onZone, loading, enriching, par
     </div>
     <div aria-live="polite" aria-atomic="true">
       {pick && !loading && !error ? <>
-        <span className="village-meal-top">{pick.genre} · 같은 구·같은 업종 매출 상위 {pick.localRank}%</span>
-        <strong className="village-meal-name">{pick.name}</strong>
-        <p>{topCustomer && `주요 고객층 1위는 ${topCustomer.label} · `}뱅뱅사거리에서 직선 {pick.distance.toLocaleString('ko-KR')}m</p>
-        <EatplLink className="village-meal-link" placement="list" source="recommendation" href={pick.eatplUrl} aria-label={`이 집 메뉴 구경하기 · ${pick.name}`}>이 집 메뉴 구경하기 <span aria-hidden="true">↗</span></EatplLink>
+        <span className="village-meal-top">{ZONES.find(option => option.id === pick.zone)?.label} · {pick.genre}</span>
+        <strong className="village-meal-clue">매출 상위 {pick.localRank}%에 든 이 집은?</strong>
+        <p>같은 구·같은 업종의 카드 매출 기준</p>
+        <EatplLink className="village-meal-link" placement="list" source="recommendation" href={pick.eatplUrl}>식당 이름과 메뉴 보기 <span aria-hidden="true">↗</span></EatplLink>
         {(enriching || partial) && <small>{enriching ? '주변 후보를 더 확인하고 있어요.' : '현재 불러온 가게 기준이에요.'}</small>}
       </> : <p>{error || (loading || enriching ? '가게별 매출 순위를 확인하고 있어요.' : '불러온 가게 중 이 조건에 맞는 매출 순위가 없어요.')}</p>}
     </div>
